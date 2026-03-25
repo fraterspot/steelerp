@@ -2,49 +2,41 @@
 
 ## Current State
 
-**Status**: Schema created, database ready for migrations
+**Status**: API routes complete, awaiting UI
 
 ## Recently Completed
 
-- [x] Core Data Model - 9 tables created:
-  - `projects` - Project info with dates/notes
-  - `locations` - Independent entity (village/warehouse/workshop)
-  - `projectLocations` - Project ↔ Location mapping
-  - `materialClasses` - Material types (NOT SKU)
-  - `deliveries` - Incoming material to warehouse
-  - `materialIssues` - Outbound material to site/team
-  - `stockAdjustments` - Stock opname
-  - `costs` - Unified cost table (material/labor/operation)
-  - `teams` - Simple teams (fabrikasi/install/sipil)
+- [x] Core Data Model - 9 tables created
+- [x] API Routes - CRUD + Dashboard + Query endpoint:
+  - `GET/POST /api/projects`
+  - `GET/POST /api/locations`
+  - `GET/POST /api/project-locations`
+  - `GET/POST /api/material-classes`
+  - `GET/POST /api/deliveries` (warehouse-only validation)
+  - `GET/POST /api/material-issues` (warehouse-only source validation)
+  - `GET/POST /api/stock-adjustments` (warehouse-only validation)
+  - `GET/POST /api/costs`
+  - `GET/POST /api/teams`
+  - `GET /api/dashboard/project-cost`
+  - `GET /api/dashboard/location-cost`
+  - `GET /api/dashboard/inventory`
+  - `GET /api/dashboard/material-usage`
+  - `POST /api/query` (command-style: project-cost, inventory, material-usage, location-cost)
 
-## Schema Constraints Enforced
+## Validation Rules Implemented
 
-- No projectId in: locations, deliveries, materialIssues, costs
-- Project linkage ONLY via projectLocations table
-- locations.type = "warehouse" used for warehouses
-- Teams have no enforced linkage to projects (optional)
-
-## Core Logic Preserved
-
-- Project cost = sum of costs at its locations
-- Material becomes cost ONLY when issued to project location
-- Warehouse stock = delivery - issue + adjustment
-
-## Current Structure
-
-| File | Purpose |
-|------|---------|
-| `src/db/schema.ts` | All 9 tables with types |
-| `src/db/index.ts` | Database client |
-| `src/db/migrations/` | Generated SQL migrations |
-| `drizzle.config.ts` | Drizzle configuration |
+- Reject negative quantity (except adjustment)
+- Enforce warehouse-only for deliveries (toLocationId)
+- Enforce warehouse-only for material issues (fromLocationId)
+- Enforce warehouse-only for stock adjustments (locationId)
 
 ## Next Step
 
-Directive #2 — API routes (clean + minimal)
+Directive #3 — UI pages (minimal workflow, no clutter)
 
 ## Session History
 
 | Date | Changes |
 |------|---------|
 | 2026-03-25 | Core Data Model created with 9 tables |
+| 2026-03-25 | Core API endpoints + dashboard aggregations + query command |
