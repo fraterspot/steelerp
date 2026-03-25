@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { costs, projectLocations } from "@/db/schema";
+import { costs, projectLocations, materialIssues, deliveries, materialClasses } from "@/db/schema";
 import { eq, inArray, sql } from "drizzle-orm";
 
 export async function GET(request: Request) {
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ material: 0, labor: 0, operation: 0, total: 0 });
   }
   
-  const costData = await db.select({
+  const directCostData = await db.select({
     type: costs.type,
     total: sql<number>`sum(${costs.amount})`,
   })
@@ -26,13 +26,39 @@ export async function GET(request: Request) {
   .where(inArray(costs.locationId, locationIds))
   .groupBy(costs.type);
   
-  const result = { material: 0, labor: 0, operation: 0, total: 0 };
-  for (const row of costData) {
-    if (row.type === "material") result.material = Number(row.total) || 0;
-    if (row.type === "labor") result.labor = Number(row.total) || 0;
-    if (row.type === "operation") result.operation = Number(row.total) || 0;
-    result.total += Number(row.total) || 0;
+  const directCost = { labor: 0, operation: 0 };
+  for (const row of directCostData) {
+    if (row.type === "labor") directCost.labor = Number(row.total) || 0;
+    if (row.type === "operation") directCost.operation = Number(row.total) || 0;
   }
   
-  return NextResponse.json(result);
+  const issueData = await db.select({
+    materialClassId: materialIssues.materialClassId,
+    quantity: materialIssues.quantity,
+  })
+  .from(materialIssues)
+  .where(inArray(materialIssues.toLocationId, locationIds));
+  
+  let materialCost = 0;
+  for (const issue of issueData) {
+    const deliveryPrices = await db.select({
+      unitPrice: deliveries.unitPrice,
+    })
+    .from(deliveries)
+    .where(eq(deliveries.materialClassId, issue.materialClassId))
+    .orderBy(deliveries.date)
+    .limit(1);
+    
+    const unitPrice = deliveryPrices[0]?.unitPrice || 0;
+    materialCost += issue.quantity * unitPrice;
+  }
+  
+  const total = materialCost + directCost.labor + directCost.operation;
+  
+  return NextResponse.json({
+    material: materialCost,
+    labor: directCost.labor,
+    operation: directCost.operation,
+    total,
+  });
 }

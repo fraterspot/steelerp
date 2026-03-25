@@ -75,6 +75,15 @@ export const teams = sqliteTable("teams", {
   type: text("type", { enum: ["fabrikasi", "install", "sipil"] }).notNull(),
 });
 
+export const payments = sqliteTable("payments", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  date: integer("date", { mode: "timestamp" }).notNull(),
+  reference: text("reference").notNull(),
+  amount: real("amount").notNull(),
+  vendor: text("vendor"),
+  notes: text("notes"),
+});
+
 export type Project = typeof projects.$inferSelect;
 export type NewProject = typeof projects.$inferInsert;
 export type Location = typeof locations.$inferSelect;
@@ -93,3 +102,5 @@ export type Cost = typeof costs.$inferSelect;
 export type NewCost = typeof costs.$inferInsert;
 export type Team = typeof teams.$inferSelect;
 export type NewTeam = typeof teams.$inferInsert;
+export type Payment = typeof payments.$inferSelect;
+export type NewPayment = typeof payments.$inferInsert;
