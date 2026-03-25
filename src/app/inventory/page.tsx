@@ -159,25 +159,35 @@ export default function InventoryPage() {
     });
   };
 
+  const handleExport = (type: string) => {
+    if (type === "inventory-ledger" && selectedWarehouse) {
+      window.open(`/api/export/inventory-ledger?locationId=${selectedWarehouse}`, "_blank");
+    }
+  };
+
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+
   if (loading) return <div className="p-4">Loading...</div>;
 
   return (
     <div className="space-y-6">
-      <div className="flex gap-4 items-center">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Warehouse</label>
-          <select
-            className="border rounded px-3 py-2 min-w-[200px]"
-            value={selectedWarehouse || ""}
-            onChange={(e) => setSelectedWarehouse(parseInt(e.target.value) || null)}
-          >
-            <option value="">Select Warehouse</option>
-            {warehouses.map((w) => (
+      <div className="flex justify-between items-start">
+        <div className="flex gap-4 items-center">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Warehouse</label>
+            <select
+              className="border rounded px-3 py-2 min-w-[200px]"
+              value={selectedWarehouse || ""}
+              onChange={(e) => setSelectedWarehouse(parseInt(e.target.value) || null)}
+            >
+              <option value="">Select Warehouse</option>
+              {warehouses.map((w) => (
               <option key={w.id} value={w.id}>{w.name}</option>
             ))}
           </select>
         </div>
-        <div className="flex gap-2 ml-auto">
+        </div>
+        <div className="flex gap-2">
           <button
             onClick={() => setActiveTab("stock")}
             className={`px-3 py-1 rounded text-sm ${activeTab === "stock" ? "bg-blue-600 text-white" : "bg-gray-100"}`}
@@ -196,6 +206,24 @@ export default function InventoryPage() {
           >
             Adjustment
           </button>
+        </div>
+        <div className="relative">
+          <button
+            onClick={() => setExportMenuOpen(!exportMenuOpen)}
+            className="bg-green-600 text-white px-3 py-2 rounded text-sm hover:bg-green-700 flex items-center gap-1"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Export
+          </button>
+          {exportMenuOpen && (
+            <div className="absolute right-0 mt-1 bg-white border rounded shadow-lg z-10 min-w-[180px]">
+              <button onClick={() => { handleExport("inventory-ledger"); setExportMenuOpen(false); }} className="block w-full text-left px-3 py-2 text-sm hover:bg-gray-100" disabled={!selectedWarehouse}>
+                Inventory Ledger {selectedWarehouse ? "" : "(select warehouse)"}
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

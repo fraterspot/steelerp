@@ -86,12 +86,29 @@ export default function DashboardPage() {
     setSelectedWarehouseId(val ? parseInt(val) : null);
   };
 
+  const handleExport = (type: string) => {
+    let url = "";
+    if (type === "project-ledger" && selectedProjectId) {
+      url = `/api/export/project-ledger?projectId=${selectedProjectId}`;
+    } else if (type === "material-flow" && selectedProjectId) {
+      url = `/api/export/material-flow?projectId=${selectedProjectId}`;
+    } else if (type === "cashflow") {
+      url = "/api/export/cashflow";
+    } else if (type === "inventory-ledger" && selectedWarehouseId) {
+      url = `/api/export/inventory-ledger?locationId=${selectedWarehouseId}`;
+    }
+    if (url) window.open(url, "_blank");
+  };
+
+  const [exportMenuOpen, setExportMenuOpen] = useState(false);
+
   if (loading) return <div className="p-4">Loading...</div>;
 
   return (
     <div className="space-y-6">
-      <div className="flex gap-4 items-center">
-        <div>
+      <div className="flex justify-between items-start">
+        <div className="flex gap-4 items-center">
+          <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Project</label>
           <select
             className="border rounded px-3 py-2 min-w-[200px]"
@@ -116,6 +133,34 @@ export default function DashboardPage() {
               <option key={w.id} value={w.id}>{w.name}</option>
             ))}
           </select>
+        </div>
+        </div>
+        <div className="relative">
+          <button
+            onClick={() => setExportMenuOpen(!exportMenuOpen)}
+            className="bg-green-600 text-white px-3 py-2 rounded text-sm hover:bg-green-700 flex items-center gap-1"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            Export
+          </button>
+          {exportMenuOpen && (
+            <div className="absolute right-0 mt-1 bg-white border rounded shadow-lg z-10 min-w-[180px]">
+              <button onClick={() => { handleExport("project-ledger"); setExportMenuOpen(false); }} className="block w-full text-left px-3 py-2 text-sm hover:bg-gray-100" disabled={!selectedProjectId}>
+                Project Ledger {selectedProjectId ? "" : "(select project)"}
+              </button>
+              <button onClick={() => { handleExport("material-flow"); setExportMenuOpen(false); }} className="block w-full text-left px-3 py-2 text-sm hover:bg-gray-100" disabled={!selectedProjectId}>
+                Material Flow {selectedProjectId ? "" : "(select project)"}
+              </button>
+              <button onClick={() => { handleExport("inventory-ledger"); setExportMenuOpen(false); }} className="block w-full text-left px-3 py-2 text-sm hover:bg-gray-100" disabled={!selectedWarehouseId}>
+                Inventory Ledger {selectedWarehouseId ? "" : "(select warehouse)"}
+              </button>
+              <button onClick={() => { handleExport("cashflow"); setExportMenuOpen(false); }} className="block w-full text-left px-3 py-2 text-sm hover:bg-gray-100">
+                Cashflow
+              </button>
+            </div>
+          )}
         </div>
       </div>
 

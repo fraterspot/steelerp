@@ -405,6 +405,27 @@ export async function POST(request: Request) {
         return NextResponse.json({ success: true, data: { delivered: Number(delivered?.total) || 0, issued, returned, lost: Math.abs(Number(lostResult?.total) || 0), scrap } });
       }
       
+      case "export": {
+        const { type, projectId, locationId } = args;
+        if (!type) return NextResponse.json({ error: "export type required" }, { status: 400 });
+        
+        let url = "";
+        if (type === "project-ledger" && projectId) {
+          url = `/api/export/project-ledger?projectId=${projectId}`;
+        } else if (type === "material-flow" && projectId) {
+          url = `/api/export/material-flow?projectId=${projectId}`;
+        } else if (type === "inventory" && locationId) {
+          url = `/api/export/inventory-ledger?locationId=${locationId}`;
+        } else if (type === "cashflow") {
+          url = "/api/export/cashflow";
+        }
+        
+        if (url) {
+          return NextResponse.json({ success: true, data: { url } });
+        }
+        return NextResponse.json({ error: "Invalid export parameters" }, { status: 400 });
+      }
+      
       default:
         return NextResponse.json({ error: `Unknown command: ${command}` }, { status: 400 });
     }

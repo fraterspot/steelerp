@@ -75,8 +75,22 @@ export default function CostsPage() {
 
   if (loading) return <div className="p-4">Loading...</div>;
 
+  const handleExportCashflow = () => {
+    window.open("/api/export/cashflow", "_blank");
+  };
+
   return (
     <div className="space-y-6">
+      <div className="flex justify-between items-center">
+        <h1 className="text-2xl font-bold text-gray-800">Costs</h1>
+        <button onClick={handleExportCashflow} className="bg-green-600 text-white px-3 py-2 rounded text-sm hover:bg-green-700 flex items-center gap-1">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          Export Cashflow
+        </button>
+      </div>
+
       <div className="bg-white rounded-lg border p-4">
         <h2 className="text-lg font-semibold mb-4">Input Cost</h2>
         <form onSubmit={handleSubmit} className="grid grid-cols-7 gap-3 mb-4">
