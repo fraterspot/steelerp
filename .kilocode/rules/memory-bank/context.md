@@ -2,51 +2,60 @@
 
 ## Current State
 
-**Status**: Dashboard logic complete with cost accuracy, no double count
+**Status**: All 5 directives complete - ready for production use
 
-## Recently Completed
+## Completed Directives
 
-- [x] Core Data Model - 9 tables
-- [x] API Routes - CRUD + Dashboard + Query
-- [x] UI Pages: dashboard, procurement, inventory, costs, master
-- [x] Dashboard Logic - Cost from materialIssues (NOT deliveries):
-  - Material cost = SUM(issue.quantity × unitPrice from latest delivery)
-  - Direct costs = labor + operation from costs table
-  - Total = Material + Labor + Operation
-- [x] Location Breakdown - per location material/labor/operation/total
-- [x] Inventory Value - warehouse stock × unitPrice
-- [x] Cashflow Tracking:
-  - payments table added
-  - /api/payments (GET/POST)
-  - /api/dashboard/cashflow (totalOrdered/totalPaid/totalOutstanding)
-  - /api/dashboard/vendor-balance?reference=INV-001
-  - /api/dashboard/inventory-value?locationId=
+### Directive #1: Core Data Model
+- 10 tables: projects, locations, projectLocations, materialClasses, deliveries, materialIssues, stockAdjustments, costs, teams, payments
 
-## Query Commands Extended
+### Directive #2: API Routes
+- CRUD: projects, locations, project-locations, material-classes, deliveries, material-issues, stock-adjustments, costs, teams, payments
+- Dashboard: project-cost, location-cost, inventory, material-usage, inventory-value, cashflow, vendor-balance
+- Query command endpoint
 
-- `project-cost` - now uses materialIssues
-- `location-cost` - now includes material from issues
-- `inventory-value` - new
-- `inv-status` - new (per reference)
-- `cashflow` - new
+### Directive #3: UI Pages
+- /dashboard, /procurement, /inventory, /costs, /master
 
-## Strict Separation Enforced
+### Directive #4: Dashboard Logic
+- Material cost from materialIssues (NOT deliveries)
+- Strict separation: Cost/Inventory/Cashflow layers
+- Inventory value: stock × unitPrice
+- Cashflow tracking via payments table
 
-| Layer | Source |
-|-------|--------|
-| Cost | materialIssues + costs (labor/operation) |
-| Inventory | deliveries + issues + adjustments |
-| Cashflow | payments |
+### Directive #5: Validation & Guardrails
+**Quantity Rules:**
+- Deliveries: quantity > 0
+- Material Issues: quantity > 0, stock check (BLOCK if exceeds)
+- Stock Adjustments: quantityDelta can be +/-, referenceNote REQUIRED
 
-## Next Step
+**Location Rules:**
+- Deliveries: toLocationId must be warehouse
+- Material Issues: fromLocationId = warehouse, toLocationId NOT warehouse
+- Stock Adjustments: warehouse only
+- Costs: locationId must exist
 
-Directive #5 — Data validation & guardrails (anti chaos)
+**Material Rules:**
+- materialClassId must exist in master
+- unitPrice required for deliveries
+
+**Cost Rules:**
+- amount > 0
+- type: material/labor/operation
+
+**Payment Rules:**
+- amount > 0
+- reference required
+
+**Duplicate Prevention:**
+- Deliveries: reference uniqueness check
 
 ## Session History
 
 | Date | Changes |
 |------|---------|
-| 2026-03-25 | Core Data Model created with 9 tables |
-| 2026-03-25 | Core API endpoints + dashboard aggregations + query command |
-| 2026-03-25 | UI pages: dashboard, procurement, inventory, costs, master |
-| 2026-03-25 | Dashboard logic with cost accuracy + inventory value + cashflow |
+| 2026-03-25 | Core Data Model created |
+| 2026-03-25 | API routes + dashboard |
+| 2026-03-25 | UI pages |
+| 2026-03-25 | Dashboard logic |
+| 2026-03-25 | Validation & guardrails |
