@@ -252,9 +252,17 @@ export default function DashboardPage() {
 
       {!selectedProjectId && !selectedWarehouseId && (
         <div className="text-center py-12 text-gray-500">
-          Select a project or warehouse to view data
+          <p className="mb-2">No data to display.</p>
+          <p className="text-sm">Select a project or warehouse to view data, or start by adding a delivery or cost in the respective pages.</p>
         </div>
       )}
+
+      <div className="bg-white rounded-lg border p-4 mt-6">
+        <h3 className="text-sm font-semibold text-gray-600 mb-3">Recent Activity</h3>
+        <div className="text-sm text-gray-500">
+          Activity tracking requires page visits. Recent entries will appear here as you use the system.
+        </div>
+      </div>
     </div>
   );
 }

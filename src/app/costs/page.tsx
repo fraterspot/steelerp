@@ -103,6 +103,10 @@ export default function CostsPage() {
               value={form.date}
               onChange={(e) => setForm({ ...form, date: e.target.value })}
             />
+            <div className="flex gap-1 mt-1">
+              <button type="button" onClick={() => setForm({...form, date: new Date().toISOString().split("T")[0]})} className="text-xs bg-gray-100 px-1.5 py-0.5 rounded hover:bg-gray-200">Today</button>
+              <button type="button" onClick={() => { const d = new Date(); d.setDate(d.getDate()-1); setForm({...form, date: d.toISOString().split("T")[0]}); }} className="text-xs bg-gray-100 px-1.5 py-0.5 rounded hover:bg-gray-200">Yesterday</button>
+            </div>
           </div>
           <div>
             <label className="block text-xs text-gray-600 mb-1">Location</label>
@@ -120,16 +124,20 @@ export default function CostsPage() {
           </div>
           <div>
             <label className="block text-xs text-gray-600 mb-1">Type</label>
-            <select
-              required
-              className="border rounded px-2 py-1 w-full text-sm"
-              value={form.type}
-              onChange={(e) => setForm({ ...form, type: e.target.value })}
-            >
-              <option value="material">Material</option>
-              <option value="labor">Labor</option>
-              <option value="operation">Operation</option>
-            </select>
+            <div className="flex gap-2">
+              <label className="flex items-center gap-1 text-sm">
+                <input type="radio" name="type" value="material" checked={form.type === "material"} onChange={(e) => setForm({ ...form, type: e.target.value })} className="accent-blue-600" />
+                <span className="text-blue-600">Material</span>
+              </label>
+              <label className="flex items-center gap-1 text-sm">
+                <input type="radio" name="type" value="labor" checked={form.type === "labor"} onChange={(e) => setForm({ ...form, type: e.target.value })} className="accent-green-600" />
+                <span className="text-green-600">Labor</span>
+              </label>
+              <label className="flex items-center gap-1 text-sm">
+                <input type="radio" name="type" value="operation" checked={form.type === "operation"} onChange={(e) => setForm({ ...form, type: e.target.value })} className="accent-yellow-600" />
+                <span className="text-yellow-600">Operation</span>
+              </label>
+            </div>
           </div>
           <div>
             <label className="block text-xs text-gray-600 mb-1">Description</label>

@@ -274,6 +274,10 @@ export default function InventoryPage() {
                 value={issueForm.date}
                 onChange={(e) => setIssueForm({ ...issueForm, date: e.target.value })}
               />
+              <div className="flex gap-1 mt-1">
+                <button type="button" onClick={() => setIssueForm({...issueForm, date: new Date().toISOString().split("T")[0]})} className="text-xs bg-gray-100 px-1.5 py-0.5 rounded hover:bg-gray-200">Today</button>
+                <button type="button" onClick={() => { const d = new Date(); d.setDate(d.getDate()-1); setIssueForm({...issueForm, date: d.toISOString().split("T")[0]}); }} className="text-xs bg-gray-100 px-1.5 py-0.5 rounded hover:bg-gray-200">Yesterday</button>
+              </div>
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Material</label>
@@ -281,13 +285,20 @@ export default function InventoryPage() {
                 required
                 className="border rounded px-2 py-1 w-full text-sm"
                 value={issueForm.materialClassId}
-                onChange={(e) => setIssueForm({ ...issueForm, materialClassId: e.target.value })}
+                onChange={(e) => setIssueForm({ ...issueForm, materialClassId: e.target.value, quantity: "" })}
               >
                 <option value="">Select</option>
                 {materialClasses.map((mc) => (
-                  <option key={mc.id} value={mc.id}>{mc.code}</option>
+                  <option key={mc.id} value={mc.id}>{mc.code} — {mc.name}</option>
                 ))}
               </select>
+              {issueForm.materialClassId && issueForm.fromLocationId && (
+                <div className="text-xs mt-1 text-gray-600">
+                  Available: <span className="font-medium">
+                    {stockData.find(s => s.materialClass === materialClasses.find(m => m.id === parseInt(issueForm.materialClassId))?.code)?.stock || 0}
+                  </span> {materialClasses.find(m => m.id === parseInt(issueForm.materialClassId))?.unit}
+                </div>
+              )}
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">Quantity</label>
@@ -300,6 +311,14 @@ export default function InventoryPage() {
                 value={issueForm.quantity}
                 onChange={(e) => setIssueForm({ ...issueForm, quantity: e.target.value })}
               />
+              {issueForm.materialClassId && issueForm.fromLocationId && issueForm.quantity && (() => {
+                const mc = materialClasses.find(m => m.id === parseInt(issueForm.materialClassId));
+                const available = stockData.find(s => s.materialClass === mc?.code)?.stock || 0;
+                if (parseFloat(issueForm.quantity) > available) {
+                  return <div className="text-xs mt-1 text-amber-600">⚠ Exceeds available stock</div>;
+                }
+                return null;
+              })()}
             </div>
             <div>
               <label className="block text-xs text-gray-600 mb-1">From Warehouse</label>
