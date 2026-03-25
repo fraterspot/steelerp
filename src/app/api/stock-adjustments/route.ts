@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
-import { stockAdjustments, locations } from "@/db/schema";
+import { stockAdjustments, locations, materialClasses } from "@/db/schema";
 import { eq } from "drizzle-orm";
 
 export async function GET() {
@@ -14,6 +14,15 @@ export async function POST(request: Request) {
   
   if (!date || !materialClassId || !locationId || quantityDelta === undefined || !referenceNote) {
     return NextResponse.json({ error: "date, materialClassId, locationId, quantityDelta, referenceNote required" }, { status: 400 });
+  }
+  
+  if (!referenceNote || referenceNote.trim().length === 0) {
+    return NextResponse.json({ error: "referenceNote is required" }, { status: 400 });
+  }
+  
+  const [mc] = await db.select().from(materialClasses).where(eq(materialClasses.id, materialClassId));
+  if (!mc) {
+    return NextResponse.json({ error: "materialClassId does not exist" }, { status: 400 });
   }
   
   const [targetLoc] = await db.select().from(locations).where(eq(locations.id, locationId));

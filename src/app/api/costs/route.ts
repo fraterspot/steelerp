@@ -20,6 +20,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "type must be material, labor, or operation" }, { status: 400 });
   }
   
+  if (amount <= 0) {
+    return NextResponse.json({ error: "amount must be greater than 0" }, { status: 400 });
+  }
+  
   const [loc] = await db.select().from(locations).where(eq(locations.id, locationId));
   if (!loc) {
     return NextResponse.json({ error: "locationId must exist" }, { status: 400 });

@@ -15,8 +15,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "date, reference, amount required" }, { status: 400 });
   }
   
-  if (amount < 0) {
-    return NextResponse.json({ error: "amount cannot be negative" }, { status: 400 });
+  if (amount <= 0) {
+    return NextResponse.json({ error: "amount must be greater than 0" }, { status: 400 });
   }
   
   const [created] = await db.insert(payments).values({
