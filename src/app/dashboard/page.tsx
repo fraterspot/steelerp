@@ -1,101 +1,92 @@
-import { db } from "@/db";
-import { projects, projectLocations, locations, costs, deliveries, materialIssues, stockAdjustments, materialClasses } from "@/db/schema";
-import { eq, inArray, sql, and } from "drizzle-orm";
-import { redirect } from "next/navigation";
+"use client";
 
-export default async function DashboardPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ projectId?: string; warehouseId?: string }>;
-}) {
-  const params = await searchParams;
-  const projectId = params.projectId ? parseInt(params.projectId) : null;
-  const warehouseId = params.warehouseId ? parseInt(params.warehouseId) : null;
+import { useState, useEffect } from "react";
 
-  const allProjects = await db.select().from(projects).orderBy(projects.id);
-  const allLocations = await db.select().from(locations).orderBy(locations.name);
-  const warehouses = allLocations.filter(l => l.type === "warehouse");
-  const materialData = await db.select().from(materialClasses).orderBy(materialClasses.code);
+interface Project {
+  id: number;
+  name: string;
+}
 
-  let costSummary = { material: 0, labor: 0, operation: 0, total: 0 };
-  let locationBreakdown: { location: string; material: number; labor: number; operation: number; total: number }[] = [];
-  let inventory: { materialClass: string; stock: number }[] = [];
+interface Location {
+  id: number;
+  name: string;
+  type: string;
+}
 
-  if (projectId) {
-    const projectLocs = await db.select().from(projectLocations).where(eq(projectLocations.projectId, projectId));
-    const locationIds = projectLocs.map(pl => pl.locationId);
+interface CostSummary {
+  material: number;
+  labor: number;
+  operation: number;
+  total: number;
+}
 
-    if (locationIds.length > 0) {
-      const costData = await db.select({
-        type: costs.type,
-        total: sql<number>`sum(${costs.amount})`,
-      })
-      .from(costs)
-      .where(inArray(costs.locationId, locationIds))
-      .groupBy(costs.type);
+interface LocationBreakdown {
+  location: string;
+  material: number;
+  labor: number;
+  operation: number;
+  total: number;
+}
 
-      for (const row of costData) {
-        if (row.type === "material") costSummary.material = Number(row.total) || 0;
-        if (row.type === "labor") costSummary.labor = Number(row.total) || 0;
-        if (row.type === "operation") costSummary.operation = Number(row.total) || 0;
-        costSummary.total += Number(row.total) || 0;
-      }
+interface InventoryItem {
+  materialClass: string;
+  stock: number;
+}
 
-      const locationData = await db.select().from(locations).where(inArray(locations.id, locationIds));
-      const locationMap = new Map(locationData.map(l => [l.id, l.name]));
+export default function DashboardPage() {
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [warehouses, setWarehouses] = useState<Location[]>([]);
+  const [selectedProjectId, setSelectedProjectId] = useState<number | null>(null);
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState<number | null>(null);
+  const [costSummary, setCostSummary] = useState<CostSummary>({ material: 0, labor: 0, operation: 0, total: 0 });
+  const [locationBreakdown, setLocationBreakdown] = useState<LocationBreakdown[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
-      const locCostData = await db.select({
-        locationId: costs.locationId,
-        type: costs.type,
-        total: sql<number>`sum(${costs.amount})`,
-      })
-      .from(costs)
-      .where(inArray(costs.locationId, locationIds))
-      .groupBy(costs.locationId, costs.type);
+  useEffect(() => {
+    Promise.all([
+      fetch("/api/projects").then(r => r.json()),
+      fetch("/api/locations").then(r => r.json()),
+    ]).then(([p, l]) => {
+      setProjects(p);
+      setWarehouses((l as Location[]).filter(loc => loc.type === "warehouse"));
+      setLoading(false);
+    });
+  }, []);
 
-      const breakdown: Record<number, { location: string; material: number; labor: number; operation: number; total: number }> = {};
-      for (const locId of locationIds) {
-        breakdown[locId] = { location: locationMap.get(locId) || "Unknown", material: 0, labor: 0, operation: 0, total: 0 };
-      }
-      for (const row of locCostData) {
-        const entry = breakdown[row.locationId];
-        if (entry) {
-          if (row.type === "material") entry.material = Number(row.total) || 0;
-          if (row.type === "labor") entry.labor = Number(row.total) || 0;
-          if (row.type === "operation") entry.operation = Number(row.total) || 0;
-          entry.total += Number(row.total) || 0;
-        }
-      }
-      locationBreakdown = Object.values(breakdown);
-    }
-  }
+  useEffect(() => {
+    if (!selectedProjectId) return;
+    
+    Promise.all([
+      fetch(`/api/dashboard/project-cost?projectId=${selectedProjectId}`).then(r => r.json()),
+      fetch(`/api/dashboard/location-cost?projectId=${selectedProjectId}`).then(r => r.json()),
+    ]).then(([costData, breakdownData]) => {
+      if (!costData.error) setCostSummary(costData);
+      if (!breakdownData.error) setLocationBreakdown(breakdownData);
+    });
+  }, [selectedProjectId]);
 
-  if (warehouseId) {
-    for (const mc of materialData) {
-      const [inQty] = await db.select({
-        total: sql<number>`coalesce(sum(${deliveries.quantity}), 0)`,
-      })
-      .from(deliveries)
-      .where(and(eq(deliveries.toLocationId, warehouseId), eq(deliveries.materialClassId, mc.id)));
+  useEffect(() => {
+    if (!selectedWarehouseId) return;
+    
+    fetch(`/api/dashboard/inventory?locationId=${selectedWarehouseId}`)
+      .then(r => r.json())
+      .then(data => {
+        if (!data.error) setInventory(data);
+      });
+  }, [selectedWarehouseId]);
 
-      const [outQty] = await db.select({
-        total: sql<number>`coalesce(sum(${materialIssues.quantity}), 0)`,
-      })
-      .from(materialIssues)
-      .where(and(eq(materialIssues.fromLocationId, warehouseId), eq(materialIssues.materialClassId, mc.id)));
+  const handleProjectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value;
+    setSelectedProjectId(val ? parseInt(val) : null);
+  };
 
-      const [adjQty] = await db.select({
-        total: sql<number>`coalesce(sum(${stockAdjustments.quantityDelta}), 0)`,
-      })
-      .from(stockAdjustments)
-      .where(and(eq(stockAdjustments.locationId, warehouseId), eq(stockAdjustments.materialClassId, mc.id)));
+  const handleWarehouseChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = e.target.value;
+    setSelectedWarehouseId(val ? parseInt(val) : null);
+  };
 
-      const stock = (Number(inQty?.total) || 0) - (Number(outQty?.total) || 0) + (Number(adjQty?.total) || 0);
-      if (stock !== 0 || Number(inQty?.total) || Number(outQty?.total)) {
-        inventory.push({ materialClass: mc.code, stock });
-      }
-    }
-  }
+  if (loading) return <div className="p-4">Loading...</div>;
 
   return (
     <div className="space-y-6">
@@ -104,19 +95,11 @@ export default async function DashboardPage({
           <label className="block text-sm font-medium text-gray-700 mb-1">Project</label>
           <select
             className="border rounded px-3 py-2 min-w-[200px]"
-            onChange={(e) => {
-              const url = new URL(window.location.href);
-              if (e.target.value) {
-                url.searchParams.set("projectId", e.target.value);
-              } else {
-                url.searchParams.delete("projectId");
-              }
-              window.location.href = url.toString();
-            }}
-            defaultValue={projectId || ""}
+            onChange={handleProjectChange}
+            value={selectedProjectId || ""}
           >
             <option value="">Select Project</option>
-            {allProjects.map((p) => (
+            {projects.map((p) => (
               <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
@@ -125,16 +108,8 @@ export default async function DashboardPage({
           <label className="block text-sm font-medium text-gray-700 mb-1">Warehouse</label>
           <select
             className="border rounded px-3 py-2 min-w-[200px]"
-            onChange={(e) => {
-              const url = new URL(window.location.href);
-              if (e.target.value) {
-                url.searchParams.set("warehouseId", e.target.value);
-              } else {
-                url.searchParams.delete("warehouseId");
-              }
-              window.location.href = url.toString();
-            }}
-            defaultValue={warehouseId || ""}
+            onChange={handleWarehouseChange}
+            value={selectedWarehouseId || ""}
           >
             <option value="">Select Warehouse</option>
             {warehouses.map((w) => (
@@ -144,7 +119,7 @@ export default async function DashboardPage({
         </div>
       </div>
 
-      {projectId && (
+      {selectedProjectId && (
         <>
           <div className="bg-white rounded-lg border p-4">
             <h2 className="text-lg font-semibold mb-3">Cost Summary</h2>
@@ -202,7 +177,7 @@ export default async function DashboardPage({
         </>
       )}
 
-      {warehouseId && (
+      {selectedWarehouseId && (
         <div className="bg-white rounded-lg border p-4">
           <h2 className="text-lg font-semibold mb-3">Inventory Snapshot</h2>
           <table className="w-full text-sm">
@@ -230,7 +205,7 @@ export default async function DashboardPage({
         </div>
       )}
 
-      {!projectId && !warehouseId && (
+      {!selectedProjectId && !selectedWarehouseId && (
         <div className="text-center py-12 text-gray-500">
           Select a project or warehouse to view data
         </div>
