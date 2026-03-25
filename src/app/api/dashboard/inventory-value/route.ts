@@ -12,8 +12,8 @@ export async function GET(request: Request) {
   }
   
   const [loc] = await db.select().from(locations).where(eq(locations.id, locationId));
-  if (!loc || loc.type !== "warehouse") {
-    return NextResponse.json({ error: "locationId must be a warehouse" }, { status: 400 });
+  if (!loc || (loc.type !== "warehouse" && loc.type !== "scrap")) {
+    return NextResponse.json({ error: "locationId must be a warehouse or scrap" }, { status: 400 });
   }
   
   const materialData = await db.select().from(materialClasses);

@@ -11,7 +11,7 @@ export const projects = sqliteTable("projects", {
 export const locations = sqliteTable("locations", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   name: text("name").notNull(),
-  type: text("type", { enum: ["village", "warehouse", "workshop"] }).notNull(),
+  type: text("type", { enum: ["village", "warehouse", "workshop", "scrap"] }).notNull(),
   notes: text("notes"),
 });
 

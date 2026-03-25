@@ -232,8 +232,8 @@ export async function POST(request: Request) {
         if (!locationId) return NextResponse.json({ error: "locationId required" }, { status: 400 });
         
         const [loc] = await db.select().from(locations).where(eq(locations.id, locationId));
-        if (!loc || loc.type !== "warehouse") {
-          return NextResponse.json({ error: "locationId must be a warehouse" }, { status: 400 });
+        if (!loc || (loc.type !== "warehouse" && loc.type !== "scrap")) {
+          return NextResponse.json({ error: "locationId must be a warehouse or scrap" }, { status: 400 });
         }
         
         const materialData = await db.select().from(materialClasses);
@@ -323,6 +323,86 @@ export async function POST(request: Request) {
         const totalPaid = Number(totalPaidResult?.total) || 0;
         
         return NextResponse.json({ success: true, data: { totalOrdered, totalPaid, totalOutstanding: totalOrdered - totalPaid } });
+      }
+      
+      case "inventory-summary": {
+        const materialData = await db.select().from(materialClasses);
+        const warehouseLocs = await db.select().from(locations).where(eq(locations.type, "warehouse"));
+        const scrapLocs = await db.select().from(locations).where(eq(locations.type, "scrap"));
+        
+        let warehouseValue = 0;
+        let scrapValue = 0;
+        
+        for (const mc of materialData) {
+          for (const wh of warehouseLocs) {
+            const [inQty] = await db.select({ total: sql`coalesce(sum(${deliveries.quantity}), 0)` })
+              .from(deliveries).where(and(eq(deliveries.toLocationId, wh.id), eq(deliveries.materialClassId, mc.id)));
+            const [outQty] = await db.select({ total: sql`coalesce(sum(${materialIssues.quantity}), 0)` })
+              .from(materialIssues).where(and(eq(materialIssues.fromLocationId, wh.id), eq(materialIssues.materialClassId, mc.id)));
+            const [adjQty] = await db.select({ total: sql`coalesce(sum(${stockAdjustments.quantityDelta}), 0)` })
+              .from(stockAdjustments).where(and(eq(stockAdjustments.locationId, wh.id), eq(stockAdjustments.materialClassId, mc.id)));
+            
+            const stock = (Number(inQty?.total) || 0) - (Number(outQty?.total) || 0) + (Number(adjQty?.total) || 0);
+            if (stock > 0) {
+              const [latest] = await db.select({ unitPrice: deliveries.unitPrice })
+                .from(deliveries).where(and(eq(deliveries.toLocationId, wh.id), eq(deliveries.materialClassId, mc.id))).orderBy(deliveries.date).limit(1);
+              warehouseValue += stock * (latest?.unitPrice || 0);
+            }
+          }
+          
+          for (const scrap of scrapLocs) {
+            const [inQty] = await db.select({ total: sql`coalesce(sum(${materialIssues.quantity}), 0)` })
+              .from(materialIssues).where(and(eq(materialIssues.toLocationId, scrap.id), eq(materialIssues.materialClassId, mc.id)));
+            const stock = Number(inQty?.total) || 0;
+            if (stock > 0) {
+              const [latest] = await db.select({ unitPrice: deliveries.unitPrice })
+                .from(deliveries).orderBy(deliveries.date).limit(1);
+              scrapValue += stock * (latest?.unitPrice || 0) * 0.3;
+            }
+          }
+        }
+        
+        return NextResponse.json({ success: true, data: { warehouseValue, scrapValue, totalValue: warehouseValue + scrapValue } });
+      }
+      
+      case "material-flow": {
+        const { projectId } = args;
+        
+        let locationIds: number[] = [];
+        if (projectId) {
+          const projectLocs = await db.select().from(projectLocations).where(eq(projectLocations.projectId, projectId));
+          locationIds = projectLocs.map(pl => pl.locationId);
+        }
+        
+        const warehouseLocs = await db.select().from(locations).where(eq(locations.type, "warehouse"));
+        const scrapLocs = await db.select().from(locations).where(eq(locations.type, "scrap"));
+        const allLocs = await db.select().from(locations);
+        const locationMap = new Map(allLocs.map(l => [l.id, l.type]));
+        
+        const [delivered] = await db.select({ total: sql`coalesce(sum(${deliveries.quantity}), 0)` }).from(deliveries);
+        
+        let issued = 0, returned = 0, scrap = 0;
+        
+        const issues = await db.select({ fromLocationId: materialIssues.fromLocationId, toLocationId: materialIssues.toLocationId, quantity: materialIssues.quantity })
+          .from(materialIssues).where(projectId ? inArray(materialIssues.toLocationId, locationIds) : undefined);
+        
+        for (const issue of issues) {
+          const fromType = locationMap.get(issue.fromLocationId);
+          const toType = locationMap.get(issue.toLocationId);
+          
+          if (toType === "scrap") {
+            scrap += issue.quantity;
+          } else if (fromType === "warehouse" && toType !== "warehouse") {
+            issued += issue.quantity;
+          } else if (fromType !== "warehouse" && toType === "warehouse") {
+            returned += issue.quantity;
+          }
+        }
+        
+        const [lostResult] = await db.select({ total: sql`coalesce(sum(${stockAdjustments.quantityDelta}), 0)` })
+          .from(stockAdjustments).where(sql`${stockAdjustments.quantityDelta} < 0`);
+        
+        return NextResponse.json({ success: true, data: { delivered: Number(delivered?.total) || 0, issued, returned, lost: Math.abs(Number(lostResult?.total) || 0), scrap } });
       }
       
       default:

@@ -15,8 +15,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "name and type required" }, { status: 400 });
   }
   
-  if (!["village", "warehouse", "workshop"].includes(type)) {
-    return NextResponse.json({ error: "type must be village, warehouse, or workshop" }, { status: 400 });
+  if (!["village", "warehouse", "workshop", "scrap"].includes(type)) {
+    return NextResponse.json({ error: "type must be village, warehouse, workshop, or scrap" }, { status: 400 });
   }
   
   const [created] = await db.insert(locations).values({
