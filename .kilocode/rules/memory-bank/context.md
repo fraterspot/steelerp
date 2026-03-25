@@ -2,37 +2,26 @@
 
 ## Current State
 
-**Status**: API routes complete, awaiting UI
+**Status**: UI complete, ready for use
 
 ## Recently Completed
 
-- [x] Core Data Model - 9 tables created
-- [x] API Routes - CRUD + Dashboard + Query endpoint:
-  - `GET/POST /api/projects`
-  - `GET/POST /api/locations`
-  - `GET/POST /api/project-locations`
-  - `GET/POST /api/material-classes`
-  - `GET/POST /api/deliveries` (warehouse-only validation)
-  - `GET/POST /api/material-issues` (warehouse-only source validation)
-  - `GET/POST /api/stock-adjustments` (warehouse-only validation)
-  - `GET/POST /api/costs`
-  - `GET/POST /api/teams`
-  - `GET /api/dashboard/project-cost`
-  - `GET /api/dashboard/location-cost`
-  - `GET /api/dashboard/inventory`
-  - `GET /api/dashboard/material-usage`
-  - `POST /api/query` (command-style: project-cost, inventory, material-usage, location-cost)
+- [x] Core Data Model - 9 tables
+- [x] API Routes - CRUD + Dashboard + Query
+- [x] UI Pages:
+  - `/dashboard` - Project selector, cost summary, location breakdown, inventory snapshot
+  - `/procurement` - Deliveries (IN) form + table
+  - `/inventory` - Warehouse selector, stock table, issue material, stock adjustment
+  - `/costs` - Cost input form + table (no project field, derived via location)
+  - `/master` - Locations, Material Classes, Projects, Project Locations tabs
 
-## Validation Rules Implemented
+## Navigation
 
-- Reject negative quantity (except adjustment)
-- Enforce warehouse-only for deliveries (toLocationId)
-- Enforce warehouse-only for material issues (fromLocationId)
-- Enforce warehouse-only for stock adjustments (locationId)
+- Nav bar: Dashboard | Procurement | Inventory | Costs | Master
 
 ## Next Step
 
-Directive #3 — UI pages (minimal workflow, no clutter)
+Directive #4 — Dashboard logic (cost accuracy + no double count)
 
 ## Session History
 
@@ -40,3 +29,4 @@ Directive #3 — UI pages (minimal workflow, no clutter)
 |------|---------|
 | 2026-03-25 | Core Data Model created with 9 tables |
 | 2026-03-25 | Core API endpoints + dashboard aggregations + query command |
+| 2026-03-25 | UI pages: dashboard, procurement, inventory, costs, master |
